@@ -16,6 +16,8 @@ import { GOVERNORATE_BY_ID, formatCompactNumber, formatCurrencyCompact } from '@
 import { SECTORS, SEVERITY_META, UI_COPY } from '@/lib/i18n';
 import {
   EUPHRATES_PATH,
+  GRATICULE_LINES,
+  LEADER_LABELS,
   NEIGHBOR_LABELS,
   SYRIA_MAP_SHAPES,
   SYRIA_OUTLINE_PATH,
@@ -94,10 +96,17 @@ export function MapObservatoryModule({
 
   const legendItems = useMemo(() => {
     if (layer === 'severity') {
-      return ([1, 2, 3, 4, 5] as SeverityLevel[]).map((lvl) => ({
-        color: SEVERITY_META[lvl].hex,
-        label: locale === 'ar' ? SEVERITY_META[lvl].shortAr : SEVERITY_META[lvl].shortEn,
-      }));
+      return ([1, 2, 3, 4, 5] as SeverityLevel[]).map((lvl) => {
+        const count = allGovernorates.filter((g) => {
+          const eff =
+            filters.sector === 'all' ? g.overallSeverity : g.sectorSeverity[filters.sector];
+          return eff === lvl;
+        }).length;
+        return {
+          color: SEVERITY_META[lvl].hex,
+          label: `${locale === 'ar' ? SEVERITY_META[lvl].shortAr : SEVERITY_META[lvl].shortEn} (${count})`,
+        };
+      });
     }
     if (layer === 'pin') {
       return [
@@ -123,7 +132,11 @@ export function MapObservatoryModule({
       { color: '#34D399', label: '64–74%' },
       { color: '#10B981', label: '≥ 75%' },
     ];
-  }, [layer, locale]);
+  }, [layer, locale, allGovernorates, filters.sector]);
+
+  const selectedShape = selectedGovId
+    ? SYRIA_MAP_SHAPES.find((s) => s.id === selectedGovId)
+    : null;
 
   const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -135,15 +148,11 @@ export function MapObservatoryModule({
 
   return (
     <div className="space-y-4">
-      {/* Module Header & Layer Toggles */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl md:text-2xl font-semibold tracking-tight text-slate-50">
-            {t.map.title}
-          </h1>
-          <p className="text-xs md:text-sm text-slate-400 mt-1">
-            {t.map.subtitle}
-          </p>
+      {/* Sticky Module Subheader & Layer Toggles */}
+      <div className="sticky top-[78px] z-20 -mx-3 sm:-mx-4 px-3 sm:px-4 py-2 bg-[#070C14]/88 backdrop-blur-md border-b border-white/[0.06] flex flex-wrap items-center justify-between gap-2.5">
+        <div className="min-w-0">
+          <h1 className="hud-section-title">{t.map.title}</h1>
+          <p className="text-xs text-slate-400 mt-0.5 truncate max-w-xl">{t.map.subtitle}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -187,7 +196,7 @@ export function MapObservatoryModule({
       {/* Main Split: Stylized SVG Choropleth + Detail Drawer */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
         {/* Map Canvas */}
-        <section className="xl:col-span-8 hud-panel rounded-xl p-4 md:p-5 flex flex-col relative overflow-hidden">
+        <section className="xl:col-span-8 hud-panel p-4 flex flex-col relative overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <span className="text-xs text-slate-400">{t.map.hoverHint}</span>
             <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-300">
@@ -226,6 +235,56 @@ export function MapObservatoryModule({
                   <path d="M0 6 H12" stroke="rgba(34,211,238,0.08)" strokeWidth="1" />
                 </pattern>
               </defs>
+
+              {/* Subtle Geographic Graticule */}
+              <g className="pointer-events-none">
+                {GRATICULE_LINES.vertical.map((g) => (
+                  <g key={g.label}>
+                    <line
+                      x1={g.x}
+                      y1={16}
+                      x2={g.x}
+                      y2={532}
+                      stroke="rgba(34,211,238,0.06)"
+                      strokeWidth="1"
+                      strokeDasharray="3 5"
+                    />
+                    <text
+                      x={g.x}
+                      y={542}
+                      textAnchor="middle"
+                      fill="rgba(148,163,184,0.42)"
+                      fontSize="9"
+                      className="font-mono"
+                    >
+                      {g.label}
+                    </text>
+                  </g>
+                ))}
+                {GRATICULE_LINES.horizontal.map((g) => (
+                  <g key={g.label}>
+                    <line
+                      x1={16}
+                      y1={g.y}
+                      x2={784}
+                      y2={g.y}
+                      stroke="rgba(34,211,238,0.06)"
+                      strokeWidth="1"
+                      strokeDasharray="3 5"
+                    />
+                    <text
+                      x={778}
+                      y={g.y - 4}
+                      textAnchor="end"
+                      fill="rgba(148,163,184,0.42)"
+                      fontSize="9"
+                      className="font-mono"
+                    >
+                      {g.label}
+                    </text>
+                  </g>
+                ))}
+              </g>
 
               {/* Mediterranean sea subtle tint */}
               <rect x="0" y="140" width="128" height="185" fill="url(#sea-hatch)" />
@@ -327,8 +386,65 @@ export function MapObservatoryModule({
                 className="pointer-events-none"
               />
 
-              {/* Crisp Governorate Labels */}
-              {SYRIA_MAP_SHAPES.map((shape) => {
+              {/* Selected-state Pulse Ring */}
+              {selectedShape && (
+                <g className="pointer-events-none">
+                  <circle
+                    cx={selectedShape.labelX}
+                    cy={selectedShape.labelY}
+                    r="16"
+                    fill="none"
+                    stroke="#22D3EE"
+                    strokeWidth="2"
+                    className="map-pulse-ring"
+                  />
+                  <circle
+                    cx={selectedShape.labelX}
+                    cy={selectedShape.labelY}
+                    r="3.5"
+                    fill="#22D3EE"
+                  />
+                </g>
+              )}
+
+              {/* Leader-line Labels for small governorates */}
+              {(['damascus', 'quneitra'] as const).map((govKey) => {
+                const leader = LEADER_LABELS[govKey];
+                const gov = GOVERNORATE_BY_ID[govKey];
+                const isSelected = selectedGovId === govKey;
+                return (
+                  <g key={`leader-${govKey}`} className="pointer-events-none">
+                    <circle
+                      cx={leader.anchorX}
+                      cy={leader.anchorY}
+                      r="2.5"
+                      fill={isSelected ? '#22D3EE' : '#F8FAFC'}
+                    />
+                    <polyline
+                      points={`${leader.anchorX},${leader.anchorY} ${leader.elbowX},${leader.elbowY}`}
+                      fill="none"
+                      stroke={isSelected ? '#22D3EE' : 'rgba(226,232,240,0.65)'}
+                      strokeWidth="1"
+                    />
+                    <text
+                      x={leader.textX}
+                      y={leader.textY + 3.5}
+                      textAnchor={leader.align}
+                      fill={isSelected ? '#67E8F9' : '#F1F5F9'}
+                      fontSize="10"
+                      fontWeight="600"
+                      className="map-label-text"
+                    >
+                      {gov.name[locale]}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* Single-DOM-node Governorate Labels */}
+              {SYRIA_MAP_SHAPES.filter(
+                (s) => s.id !== 'damascus' && s.id !== 'quneitra'
+              ).map((shape) => {
                 const gov = GOVERNORATE_BY_ID[shape.id];
                 const isSelected = selectedGovId === shape.id;
                 const isDimmed =
@@ -355,42 +471,22 @@ export function MapObservatoryModule({
                     ? locale === 'ar'
                       ? 'السويداء'
                       : 'Suwayda'
-                    : shape.id === 'quneitra'
-                    ? locale === 'ar'
-                      ? 'القنيطرة'
-                      : 'Qun.'
                     : gov.name[locale];
 
                 return (
-                  <g
+                  <text
                     key={`lbl-${shape.id}`}
-                    className="pointer-events-none"
+                    x={shape.labelX}
+                    y={shape.labelY}
+                    textAnchor="middle"
+                    fill={isSelected ? '#FFFFFF' : '#F1F5F9'}
+                    fontSize="10"
+                    fontWeight="600"
                     opacity={isDimmed ? 0.35 : 1}
+                    className="pointer-events-none map-label-text"
                   >
-                    <text
-                      x={shape.labelX}
-                      y={shape.labelY}
-                      textAnchor="middle"
-                      fill="#070B12"
-                      stroke="#070B12"
-                      strokeWidth="3.2"
-                      strokeLinejoin="round"
-                      fontSize={shape.isInset || shape.id === 'quneitra' ? '8.5' : '10'}
-                      fontWeight="600"
-                    >
-                      {shortText}
-                    </text>
-                    <text
-                      x={shape.labelX}
-                      y={shape.labelY}
-                      textAnchor="middle"
-                      fill={isSelected ? '#FFFFFF' : '#F1F5F9'}
-                      fontSize={shape.isInset || shape.id === 'quneitra' ? '8.5' : '10'}
-                      fontWeight="600"
-                    >
-                      {shortText}
-                    </text>
-                  </g>
+                    {shortText}
+                  </text>
                 );
               })}
             </svg>
@@ -440,7 +536,7 @@ export function MapObservatoryModule({
         </section>
 
         {/* Right Detail Drawer */}
-        <aside className="xl:col-span-4 hud-panel rounded-xl p-5 flex flex-col gap-4">
+        <aside className="xl:col-span-4 hud-panel p-4 flex flex-col gap-4">
           {!selectedGov ? (
             <div className="flex-1 flex items-center justify-center text-center text-sm text-slate-400 py-12">
               {t.map.detailEmpty}

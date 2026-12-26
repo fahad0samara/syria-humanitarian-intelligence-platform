@@ -19,6 +19,7 @@ import {
   Calendar,
   RotateCcw,
   Globe2,
+  ChevronDown,
 } from 'lucide-react';
 import type {
   DateRangeId,
@@ -66,6 +67,9 @@ export function AppShell() {
   const [activeModule, setActiveModule] = useState<ModuleId>('overview');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [switchTick, setSwitchTick] = useState(0);
+  const exportMenuRef = useRef<HTMLDivElement>(null);
   const [acknowledgedIds, setAcknowledgedIds] = useState<Set<string>>(new Set(['ALT-2032']));
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const toastCounter = useRef(0);
@@ -139,16 +143,30 @@ export function AppShell() {
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
-  // Global Cmd/Ctrl+K shortcut
+  // Global Cmd/Ctrl+K shortcut & click-outside close for export menu
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setPaletteOpen((open) => !open);
+      } else if (e.key === 'Escape') {
+        setExportMenuOpen(false);
+      }
+    };
+    const onPointerDown = (e: MouseEvent) => {
+      if (
+        exportMenuRef.current &&
+        !exportMenuRef.current.contains(e.target as Node)
+      ) {
+        setExportMenuOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('mousedown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('mousedown', onPointerDown);
+    };
   }, []);
 
   // Cross-filtered datasets
@@ -386,6 +404,7 @@ export function AppShell() {
 
   const navigate = useCallback((mod: ModuleId) => {
     setActiveModule(mod);
+    setSwitchTick((n) => n + 1);
     setMobileMenuOpen(false);
   }, []);
 
@@ -475,17 +494,17 @@ export function AppShell() {
         <div
           role="region"
           aria-label="Synthetic demo data notice"
-          className="sticky top-0 z-40 w-full bg-amber-500/14 border-b border-amber-400/35 backdrop-blur-md px-3 sm:px-4 py-1.5 flex items-center justify-center gap-2 text-center"
+          className="sticky top-0 z-40 w-full bg-amber-500/14 border-b border-amber-400/35 backdrop-blur-md px-3 py-1 flex items-center justify-center gap-1.5 text-center"
         >
           <AlertTriangle className="w-3.5 h-3.5 text-amber-300 shrink-0" aria-hidden="true" />
-          <p className="text-[11px] sm:text-xs font-medium text-amber-200 leading-tight">
+          <p className="text-[11px] font-medium text-amber-100 leading-tight truncate">
             {t.demoBanner}
           </p>
         </div>
 
         <div className="flex flex-1 min-h-0">
           {/* Desktop Left Sidebar */}
-          <aside className="hidden lg:flex w-60 shrink-0 flex-col sticky top-[33px] h-[calc(100vh-33px)] bg-[#070D17]/92 border-e border-cyan-400/14 backdrop-blur-md">
+          <aside className="hidden lg:flex w-56 shrink-0 flex-col sticky top-[26px] h-[calc(100vh-26px)] bg-[#070D17]/94 border-e border-white/[0.08] backdrop-blur-md">
             {SidebarContent}
           </aside>
 
@@ -505,8 +524,8 @@ export function AppShell() {
                   initial={{ x: locale === 'ar' ? 260 : -260 }}
                   animate={{ x: 0 }}
                   exit={{ x: locale === 'ar' ? 260 : -260 }}
-                  transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                  className="relative w-64 max-w-[82vw] h-full bg-[#070D17] border-e border-cyan-400/20 shadow-2xl z-10"
+                  transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                  className="relative w-64 max-w-[82vw] h-full bg-[#070D17] border-e border-white/[0.1] shadow-2xl z-10"
                 >
                   {SidebarContent}
                 </motion.aside>
@@ -516,110 +535,179 @@ export function AppShell() {
 
           {/* Main Column */}
           <div className="flex-1 min-w-0 flex flex-col">
-            {/* Top Bar */}
-            <header className="sticky top-[33px] z-30 bg-[#070C14]/88 backdrop-blur-xl border-b border-cyan-400/14 px-3 sm:px-5 py-3">
-              <div className="flex flex-wrap xl:flex-nowrap items-center justify-between gap-3">
-                {/* Title + Mobile Menu Trigger */}
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <button
-                    type="button"
-                    onClick={() => setMobileMenuOpen(true)}
-                    className="lg:hidden p-2 rounded-lg bg-[#0A111D] border border-cyan-400/18 text-slate-300 hover:text-white"
-                    aria-label={t.openMenu}
-                  >
-                    <Menu className="w-4 h-4" />
-                  </button>
-                  <span className="text-sm sm:text-base font-semibold tracking-tight text-slate-50 truncate whitespace-nowrap">
-                    {t.appName}
-                  </span>
+            {/* Compact Single-Row Top Bar (~52px) */}
+            <header className="sticky top-[26px] z-30 bg-[#070C14]/92 backdrop-blur-xl border-b border-white/[0.08] px-3 sm:px-4">
+              <div className="h-[52px] flex items-center gap-2 sm:gap-3 flex-nowrap">
+                {/* Mobile Menu + Compact 15px Title */}
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(true)}
+                  className="lg:hidden p-1.5 rounded-lg bg-white/[0.04] border border-white/[0.08] text-slate-200 hover:text-white shrink-0"
+                  aria-label={t.openMenu}
+                >
+                  <Menu className="w-4 h-4" />
+                </button>
+                <span className="text-[15px] font-semibold tracking-tight text-slate-50 whitespace-nowrap shrink-0">
+                  <span className="sm:hidden">{t.appShort}</span>
+                  <span className="hidden sm:inline">{t.appName}</span>
+                </span>
+
+                {/* Flexible Single-Row Global Search */}
+                <div className="relative flex-1 min-w-[72px] max-w-sm ms-auto">
+                  <Search
+                    className="w-3.5 h-3.5 text-slate-400 absolute start-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="text"
+                    value={filters.searchQuery}
+                    onChange={(e) =>
+                      setFilters((prev) => ({ ...prev, searchQuery: e.target.value }))
+                    }
+                    placeholder={t.searchPlaceholder}
+                    aria-label={t.searchPlaceholder}
+                    className="w-full h-8 ps-8 pe-2.5 rounded-lg bg-white/[0.04] border border-white/[0.09] text-xs text-slate-100 placeholder:text-slate-400 focus:border-cyan-400/60 focus:outline-none transition-colors"
+                  />
                 </div>
 
-                {/* Controls: Global Search, Date Range, Lang Toggle, Export CSV/JSON */}
-                <div className="flex flex-wrap items-center gap-2 w-full xl:w-auto xl:justify-end">
-                  {/* Global Search */}
-                  <div className="relative flex-1 sm:flex-initial sm:w-56 md:w-64 min-w-[160px]">
-                    <Search
-                      className="w-3.5 h-3.5 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                      aria-hidden="true"
-                    />
-                    <input
-                      type="text"
-                      value={filters.searchQuery}
-                      onChange={(e) =>
-                        setFilters((prev) => ({ ...prev, searchQuery: e.target.value }))
-                      }
-                      placeholder={t.searchPlaceholder}
-                      aria-label={t.searchPlaceholder}
-                      className="w-full ps-8 pe-3 py-1.5 rounded-lg bg-[#0A111D] border border-cyan-400/18 text-xs text-slate-100 placeholder:text-slate-500 focus:border-cyan-400/50 focus:outline-none"
-                    />
-                  </div>
-
-                  {/* Date Range */}
-                  <div className="relative inline-flex items-center">
-                    <Calendar
-                      className="w-3.5 h-3.5 text-cyan-400 absolute start-2.5 pointer-events-none"
-                      aria-hidden="true"
-                    />
-                    <select
-                      value={filters.dateRange}
-                      onChange={(e) =>
-                        setFilters((prev) => ({
-                          ...prev,
-                          dateRange: e.target.value as DateRangeId,
-                        }))
-                      }
-                      aria-label={t.dateRange}
-                      className="ps-8 pe-3 py-1.5 rounded-lg bg-[#0A111D] border border-cyan-400/18 text-xs text-slate-200 focus:border-cyan-400/50 focus:outline-none cursor-pointer"
-                    >
-                      {(['30d', '90d', 'ytd', '12m'] as DateRangeId[]).map((id) => (
-                        <option key={id} value={id} className="bg-[#0B121D] text-slate-100">
-                          {t.dateRanges[id]}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* Arabic / English Toggle */}
-                  <button
-                    type="button"
-                    onClick={toggleLanguage}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0A111D] hover:bg-cyan-400/12 border border-cyan-400/22 text-xs font-medium text-cyan-200 transition-colors whitespace-nowrap shrink-0"
+                {/* Date Range (icon-compact on small screens) */}
+                <div className="relative hidden sm:inline-flex items-center shrink-0">
+                  <Calendar
+                    className="w-3.5 h-3.5 text-cyan-300 absolute start-2.5 pointer-events-none"
+                    aria-hidden="true"
+                  />
+                  <select
+                    value={filters.dateRange}
+                    onChange={(e) =>
+                      setFilters((prev) => ({
+                        ...prev,
+                        dateRange: e.target.value as DateRangeId,
+                      }))
+                    }
+                    aria-label={t.dateRange}
+                    className="h-8 ps-8 pe-2 rounded-lg bg-white/[0.04] border border-white/[0.09] text-xs text-slate-200 focus:border-cyan-400/60 focus:outline-none cursor-pointer"
                   >
-                    <Languages className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{t.languageToggle}</span>
-                  </button>
+                    {(['30d', '90d', 'ytd', '12m'] as DateRangeId[]).map((id) => (
+                      <option key={id} value={id} className="bg-[#0B121D] text-slate-100">
+                        {t.dateRanges[id]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-                  {/* Export CSV */}
+                {/* Language Toggle (icon-compact) */}
+                <button
+                  type="button"
+                  onClick={toggleLanguage}
+                  title={t.languageToggle}
+                  aria-label={t.languageToggle}
+                  className="inline-flex items-center justify-center gap-1.5 h-8 px-2.5 rounded-lg bg-white/[0.04] hover:bg-cyan-400/14 border border-white/[0.1] text-xs font-medium text-cyan-200 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <Languages className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span className="hidden md:inline">{t.languageToggle}</span>
+                </button>
+
+                {/* Desktop >= 1100px: Inline Export CSV & JSON */}
+                <div className="hidden min-[1100px]:flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
                     onClick={handleGlobalExportCsv}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0A111D] hover:bg-white/10 border border-slate-700/80 text-xs font-medium text-slate-200 transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.1] text-xs font-medium text-slate-200 transition-colors whitespace-nowrap shrink-0"
                   >
                     <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{t.exportCsv}</span>
+                    <span>CSV</span>
                   </button>
-
-                  {/* Export JSON */}
                   <button
                     type="button"
                     onClick={handleGlobalExportJson}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-[#041019] text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-[#041019] text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
                   >
                     <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{t.exportJson}</span>
+                    <span>JSON</span>
                   </button>
+                </div>
+
+                {/* Compact < 1100px: Consolidated Export Menu */}
+                <div ref={exportMenuRef} className="relative min-[1100px]:hidden shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setExportMenuOpen((prev) => !prev)}
+                    aria-expanded={exportMenuOpen}
+                    aria-haspopup="menu"
+                    aria-label={t.export}
+                    className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-[#041019] text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span className="hidden sm:inline">{t.export}</span>
+                    <ChevronDown className="w-3 h-3" aria-hidden="true" />
+                  </button>
+                  {exportMenuOpen && (
+                    <div
+                      role="menu"
+                      className="absolute end-0 mt-1.5 w-44 hud-panel border border-white/[0.14] p-1.5 shadow-2xl z-50"
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          handleGlobalExportCsv();
+                          setExportMenuOpen(false);
+                        }}
+                        className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-slate-100 hover:bg-cyan-400/14 transition-colors"
+                      >
+                        <Download className="w-3.5 h-3.5 text-cyan-300" aria-hidden="true" />
+                        <span>{t.exportCsv}</span>
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          handleGlobalExportJson();
+                          setExportMenuOpen(false);
+                        }}
+                        className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-slate-100 hover:bg-cyan-400/14 transition-colors"
+                      >
+                        <Download className="w-3.5 h-3.5 text-cyan-300" aria-hidden="true" />
+                        <span>{t.exportJson}</span>
+                      </button>
+                      <div className="sm:hidden border-t border-white/[0.08] mt-1 pt-1.5 px-2 pb-1">
+                        <label className="block text-[10px] text-slate-400 mb-1">
+                          {t.dateRange}
+                        </label>
+                        <select
+                          value={filters.dateRange}
+                          onChange={(e) => {
+                            setFilters((prev) => ({
+                              ...prev,
+                              dateRange: e.target.value as DateRangeId,
+                            }));
+                            setExportMenuOpen(false);
+                          }}
+                          className="w-full h-7 px-2 rounded bg-[#070D17] border border-white/[0.1] text-xs text-slate-200"
+                        >
+                          {(['30d', '90d', 'ytd', '12m'] as DateRangeId[]).map((id) => (
+                            <option key={id} value={id} className="bg-[#0B121D]">
+                              {t.dateRanges[id]}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 
-              {/* Active Cross-Filter Strip */}
+              {/* Active Cross-Filter Strip (shown only when filtered) */}
               {hasActiveFilters && (
-                <div className="mt-2.5 pt-2.5 border-t border-cyan-400/10 flex flex-wrap items-center gap-2 text-xs">
-                  <span className="text-slate-400">{t.activeFilters}:</span>
+                <div className="py-2 border-t border-white/[0.07] flex flex-wrap items-center gap-1.5 text-xs">
+                  <span className="text-[11px] uppercase tracking-wider text-slate-400 rtl:normal-case rtl:tracking-normal me-1">
+                    {t.activeFilters}:
+                  </span>
                   {filters.governorate !== 'all' && (
                     <button
                       type="button"
                       onClick={() => setGovernorate('all')}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-cyan-400/12 border border-cyan-400/30 text-cyan-200 hover:bg-cyan-400/20"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-400/14 border border-cyan-400/35 text-cyan-100 hover:bg-cyan-400/22"
                     >
                       <span>{GOVERNORATE_BY_ID[filters.governorate].name[locale]}</span>
                       <X className="w-3 h-3" aria-hidden="true" />
@@ -629,7 +717,7 @@ export function AppShell() {
                     <button
                       type="button"
                       onClick={() => setSector('all')}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-cyan-400/12 border border-cyan-400/30 text-cyan-200 hover:bg-cyan-400/20"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-400/14 border border-cyan-400/35 text-cyan-100 hover:bg-cyan-400/22"
                     >
                       <span>{getSectorLabel(filters.sector, locale)}</span>
                       <X className="w-3 h-3" aria-hidden="true" />
@@ -639,7 +727,7 @@ export function AppShell() {
                     <button
                       type="button"
                       onClick={() => setSeverity('all')}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border ${SEVERITY_META[filters.severity].bgClass} ${SEVERITY_META[filters.severity].borderClass} ${SEVERITY_META[filters.severity].textClass}`}
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border ${SEVERITY_META[filters.severity].bgClass} ${SEVERITY_META[filters.severity].borderClass} ${SEVERITY_META[filters.severity].textClass}`}
                     >
                       <span>
                         {locale === 'ar'
@@ -655,7 +743,7 @@ export function AppShell() {
                       onClick={() =>
                         setFilters((prev) => ({ ...prev, searchQuery: '' }))
                       }
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/8 border border-slate-600/60 text-slate-200"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/[0.08] border border-white/[0.15] text-slate-100"
                     >
                       <span className="truncate max-w-[140px]">&ldquo;{filters.searchQuery}&rdquo;</span>
                       <X className="w-3 h-3" aria-hidden="true" />
@@ -664,7 +752,7 @@ export function AppShell() {
                   <button
                     type="button"
                     onClick={clearFilters}
-                    className="inline-flex items-center gap-1 text-slate-400 hover:text-cyan-300 ms-1 transition-colors"
+                    className="inline-flex items-center gap-1 text-slate-300 hover:text-cyan-200 ms-1 transition-colors"
                   >
                     <RotateCcw className="w-3 h-3" aria-hidden="true" />
                     <span>{t.clearFilters}</span>
@@ -673,8 +761,19 @@ export function AppShell() {
               )}
             </header>
 
+            {/* Brief top shimmer bar on module switch */}
+            {switchTick > 0 && (
+              <div
+                key={`shimmer-${switchTick}`}
+                aria-hidden="true"
+                className="no-print h-[2px] w-full overflow-hidden bg-transparent -mb-[2px] relative z-20 pointer-events-none"
+              >
+                <div className="h-full w-1/3 bg-gradient-to-r from-transparent via-cyan-400 to-transparent module-shimmer-bar" />
+              </div>
+            )}
+
             {/* Active Module Viewport */}
-            <main className="flex-1 p-4 sm:p-5 lg:p-6 max-w-[1600px] w-full mx-auto">
+            <main className="flex-1 p-3 sm:p-4 max-w-[1600px] w-full mx-auto">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={activeModule}

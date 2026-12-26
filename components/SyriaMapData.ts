@@ -180,10 +180,58 @@ export const SYRIA_OUTLINE_PATH = toPath([
   V.T27, V.T28, V.T29,
 ]);
 
+export interface LeaderLabel {
+  id: GovernorateId;
+  anchorX: number;
+  anchorY: number;
+  elbowX: number;
+  elbowY: number;
+  textX: number;
+  textY: number;
+  align: 'start' | 'end';
+}
+
+export const LEADER_LABELS: Record<'damascus' | 'quneitra', LeaderLabel> = {
+  damascus: {
+    id: 'damascus',
+    anchorX: 170,
+    anchorY: 393,
+    elbowX: 122,
+    elbowY: 393,
+    textX: 112,
+    textY: 393,
+    align: 'end',
+  },
+  quneitra: {
+    id: 'quneitra',
+    anchorX: 126,
+    anchorY: 454,
+    elbowX: 96,
+    elbowY: 454,
+    textX: 88,
+    textY: 454,
+    align: 'end',
+  },
+};
+
+export const GRATICULE_LINES = {
+  vertical: [
+    { x: 185, label: '36°E' },
+    { x: 350, label: '38°E' },
+    { x: 515, label: '40°E' },
+    { x: 680, label: '42°E' },
+  ],
+  horizontal: [
+    { y: 125, label: '36.5°N' },
+    { y: 270, label: '35°N' },
+    { y: 415, label: '33.5°N' },
+  ],
+};
+
 // Subtle neighbor labels positioned outside Syria's borders
 export const NEIGHBOR_LABELS = [
   { key: 'turkey' as const, x: 428, y: 54 },
   { key: 'iraq' as const, x: 706, y: 278 },
   { key: 'jordan' as const, x: 432, y: 500 },
-  { key: 'lebanon' as const, x: 100, y: 368 },
+  { key: 'lebanon' as const, x: 100, y: 342 },
 ];

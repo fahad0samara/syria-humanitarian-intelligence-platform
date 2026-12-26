@@ -206,14 +206,10 @@ export function ReportsModule({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl md:text-2xl font-semibold tracking-tight text-slate-50">
-            {t.reports.title}
-          </h1>
-          <p className="text-xs md:text-sm text-slate-400 mt-1">
-            {t.reports.subtitle}
-          </p>
+      <div className="sticky top-[78px] z-20 -mx-3 sm:-mx-4 px-3 sm:px-4 py-2 bg-[#070C14]/88 backdrop-blur-md border-b border-white/[0.06] flex flex-wrap items-center justify-between gap-2.5">
+        <div className="min-w-0">
+          <h1 className="hud-section-title">{t.reports.title}</h1>
+          <p className="text-xs text-slate-400 mt-0.5 truncate max-w-xl">{t.reports.subtitle}</p>
         </div>
 
         <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#0A111D] border border-cyan-400/18 text-xs text-slate-300">
@@ -232,7 +228,7 @@ export function ReportsModule({
           return (
             <article
               key={def.id}
-              className="hud-panel rounded-xl p-5 flex flex-col justify-between gap-4 hover:border-cyan-400/35 transition-colors"
+              className="hud-panel hud-card-lift p-4 flex flex-col justify-between gap-4"
             >
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2 text-xs">

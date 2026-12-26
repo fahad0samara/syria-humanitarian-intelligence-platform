@@ -52,14 +52,10 @@ export function AlertsModule({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl md:text-2xl font-semibold tracking-tight text-slate-50">
-            {t.alerts.title}
-          </h1>
-          <p className="text-xs md:text-sm text-slate-400 mt-1">
-            {t.alerts.subtitle}
-          </p>
+      <div className="sticky top-[78px] z-20 -mx-3 sm:-mx-4 px-3 sm:px-4 py-2 bg-[#070C14]/88 backdrop-blur-md border-b border-white/[0.06] flex flex-wrap items-center justify-between gap-2.5">
+        <div className="min-w-0">
+          <h1 className="hud-section-title">{t.alerts.title}</h1>
+          <p className="text-xs text-slate-400 mt-0.5 truncate max-w-xl">{t.alerts.subtitle}</p>
         </div>
 
         {visibleActiveIds.length > 0 && (

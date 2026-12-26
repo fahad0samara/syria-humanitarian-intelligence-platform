@@ -122,13 +122,9 @@ export function FourWModule({
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl md:text-2xl font-semibold tracking-tight text-slate-50">
-          {t.fourw.title}
-        </h1>
-        <p className="text-xs md:text-sm text-slate-400 mt-1">
-          {t.fourw.subtitle}
-        </p>
+      <div className="sticky top-[78px] z-20 -mx-3 sm:-mx-4 px-3 sm:px-4 py-2 bg-[#070C14]/88 backdrop-blur-md border-b border-white/[0.06]">
+        <h1 className="hud-section-title">{t.fourw.title}</h1>
+        <p className="text-xs text-slate-400 mt-0.5 truncate max-w-xl">{t.fourw.subtitle}</p>
       </div>
 
       {/* Summary Strip */}
