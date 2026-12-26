@@ -1,0 +1,6 @@
+{
+  "name": "Syria Humanitarian Intelligence Platform",
+  "description": "A map-first humanitarian intelligence command center featuring cross-filtered synthetic data across Syria's 14 governorates, JIAF severity heatmaps, 4W matrices, pipeline DAG observability, alerts, and bilingual EN/AR RTL support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
